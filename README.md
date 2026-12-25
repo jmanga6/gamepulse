@@ -95,3 +95,15 @@ Each update covers the last 60 probes, or all probes so far if fewer. Loss is th
 Jitter is the average absolute difference in round-trip time between adjacent replies, in milliseconds. A timeout breaks the pair. Jitter displays `N/A` until the window contains two consecutive replies. For example, 10, 16 and 12 ms give (6 + 4) / 2 = 5 ms of jitter.
 
 Run the offline tests from the repository root with `agent/.venv/bin/python -m unittest discover -s agent`.
+
+## Bandwidth monitoring on macOS
+
+From the repository root, run the monitor and press Ctrl+C to stop.
+
+```sh
+agent/.venv/bin/python agent/bandwidth_monitor.py
+```
+
+The monitor selects the default IPv4 interface at startup. Restart after switching networks, or pass `--interface en0` to select a specific interface. Append `--once` for one reading.
+
+Download and upload show traffic across that interface for all apps, including local network traffic. The monitor samples byte counters about once per second and divides the change in bits by the actual elapsed time to report Mbps. It measures current usage without running a speed test. If a counter resets, the monitor skips that interval.
