@@ -75,3 +75,15 @@ agent/.venv/bin/python agent/system_monitor.py
 ```
 
 Press Ctrl+C to stop, or append `--once` for a single reading. Each line shows the local timestamp, system-wide CPU utilization averaged over one second and a snapshot of physical RAM at the end of that second. RAM usage is total minus available memory, consistent with the percentage reported by psutil. macOS Activity Monitor may categorize cached memory differently.
+
+## Ping monitoring on macOS
+
+From the repository root, run the monitor in a separate terminal.
+
+```sh
+agent/.venv/bin/python agent/ping_monitor.py
+```
+
+By default the monitor sends one IPv4 ping to Cloudflare's 1.1.1.1 about once a second. Each line shows local time, target and round-trip latency in milliseconds. Slow probes can delay the next sample. Press Ctrl+C to stop.
+
+Pass a hostname or IPv4 address to change the target. For a single loopback check, run `agent/.venv/bin/python agent/ping_monitor.py 127.0.0.1 --once`. The exit code is 0 for a reply, 1 for a timeout and 2 for an error. A timeout can occur if the target blocks ICMP.
