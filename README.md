@@ -43,3 +43,35 @@ cp -n frontend/.env.example frontend/.env
 - `frontend/.env` sets `API_TARGET` (default `http://127.0.0.1:3000`). Vite forwards development requests under `/api` to this address. Keep its port in sync with `PORT`.
 
 Restart both servers after editing these files. Visit `/api/health` on the Vite server to test the connection. Git ignores local environment files. Keep credentials out of the example files and browser code.
+
+## Python monitoring environment
+
+From the repository root, activate the existing environment in each new terminal.
+
+```sh
+source agent/.venv/bin/activate
+python -m pip check
+```
+
+In VS Code, run **Python: Select Interpreter** and choose `agent/.venv/bin/python`. Run `deactivate` to leave the environment.
+
+For a fresh clone on macOS with Python 3 and pip, run the following from the repository root. This keeps the Python 3.13 runtime, uv and the virtual environment inside the project.
+
+```sh
+cd agent
+python3 -m pip install --target .tools uv
+UV_PYTHON_INSTALL_DIR="$PWD/.python" .tools/bin/uv venv --python 3.13 --seed .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+The agent environment includes `psutil` for system and network counters. macOS provides `/sbin/ping` for latency checks.
+
+## CPU and RAM monitoring
+
+From the repository root, run the monitor in a terminal.
+
+```sh
+agent/.venv/bin/python agent/system_monitor.py
+```
+
+Press Ctrl+C to stop, or append `--once` for a single reading. Each line shows the local timestamp, system-wide CPU utilization averaged over one second and a snapshot of physical RAM at the end of that second. RAM usage is total minus available memory, consistent with the percentage reported by psutil. macOS Activity Monitor may categorize cached memory differently.

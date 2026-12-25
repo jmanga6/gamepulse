@@ -10,3 +10,10 @@ dist/
 dist-ssr/
 *.local
 .vite/
+
+# Python monitoring agent
+.venv/
+__pycache__/
+*.py[cod]
+/agent/.tools/
+/agent/.python/
