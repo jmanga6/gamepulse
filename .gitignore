@@ -4,3 +4,9 @@
 !.env.example
 *.log
 node_modules/
+
+# Frontend build output
+dist/
+dist-ssr/
+*.local
+.vite/
