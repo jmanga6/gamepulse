@@ -87,3 +87,11 @@ agent/.venv/bin/python agent/ping_monitor.py
 By default the monitor sends one IPv4 ping to Cloudflare's 1.1.1.1 about once a second. Each line shows local time, target and round-trip latency in milliseconds. Slow probes can delay the next sample. Press Ctrl+C to stop.
 
 Pass a hostname or IPv4 address to change the target. For a single loopback check, run `agent/.venv/bin/python agent/ping_monitor.py 127.0.0.1 --once`. The exit code is 0 for a reply, 1 for a timeout and 2 for an error. A timeout can occur if the target blocks ICMP.
+
+### Packet loss and jitter
+
+Each update covers the last 60 probes, or all probes so far if fewer. Loss is the percentage of probes that timed out. The count in parentheses shows timeouts over probes. Local errors are excluded.
+
+Jitter is the average absolute difference in round-trip time between adjacent replies, in milliseconds. A timeout breaks the pair. Jitter displays `N/A` until the window contains two consecutive replies. For example, 10, 16 and 12 ms give (6 + 4) / 2 = 5 ms of jitter.
+
+Run the offline tests from the repository root with `agent/.venv/bin/python -m unittest discover -s agent`.
