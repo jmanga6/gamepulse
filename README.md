@@ -2,6 +2,20 @@
 
 Gaming performance and network analytics.
 
+## Live API
+
+The [API guide](backend/API.md) covers startup, REST endpoints, WebSocket subscriptions, storage limits and examples. For a fresh clone, complete the frontend, backend and Python setup below first.
+
+With Express running, publish real measurements from the repository root.
+
+```sh
+agent/.venv/bin/python agent/main.py --api-url http://127.0.0.1:3000
+```
+
+Open [current metrics](http://127.0.0.1:3000/api/metrics/current) to verify ingestion. Data lives in memory until the backend restarts.
+
+Run the backend integration suite with `npm --prefix backend test` and the Python suite with `agent/.venv/bin/python -m unittest discover -s agent`.
+
 ## Frontend
 
 The React app uses JavaScript, Vite and Tailwind CSS. From the repository root, run

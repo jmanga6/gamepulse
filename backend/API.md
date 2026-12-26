@@ -1,0 +1,93 @@
+# GamePulse local API
+
+The Express server listens on loopback. The defaults are `http://127.0.0.1:3000/api` for REST and `ws://127.0.0.1:3000/ws` for streaming. Vite proxies both paths during development.
+
+## Run a live session
+
+After the setup in the [README](../README.md), start each process in a separate terminal from the repository root.
+
+```sh
+npm --prefix backend run dev
+```
+
+```sh
+npm --prefix frontend run dev
+```
+
+```sh
+agent/.venv/bin/python agent/main.py --api-url http://127.0.0.1:3000
+```
+
+Use the backend base URL without `/api`. Update the port here and in the Vite target if you change the server port. Omit `--api-url` for terminal-only monitoring. The publisher skips snapshots while busy and retries with fresh data after 1, 2, 4, 8 and then 16 seconds between attempts. It does not backfill missed data.
+
+Start a session and copy its returned ID. Wait a few seconds before stopping it.
+
+```sh
+curl -H 'Content-Type: application/json' -d '{"game":"Demo"}' http://127.0.0.1:3000/api/sessions
+curl http://127.0.0.1:3000/api/metrics/current
+curl 'http://127.0.0.1:3000/api/metrics/history?limit=5'
+```
+
+Replace `SESSION_ID` with the returned ID.
+
+```sh
+curl -X POST http://127.0.0.1:3000/api/sessions/SESSION_ID/stop
+curl http://127.0.0.1:3000/api/sessions/SESSION_ID
+```
+
+## REST reference
+
+Paths below include the API prefix. Responses are JSON. Successful reads and stops return 200. Creates return 201.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/api/health` | Server readiness, independent of the agent |
+| POST | `/api/metrics` | Validate, retain and broadcast one snapshot |
+| GET | `/api/metrics/current` | Latest snapshot, or 503 if none arrived in the last five seconds |
+| GET | `/api/metrics/history?limit=60` | Last 1–3,600 samples, oldest first. Defaults to 60 |
+| POST | `/api/sessions` | Start one session. Optional JSON field `game` accepts 1–100 trimmed characters and defaults to Untitled |
+| GET | `/api/sessions` | Newest first, with IDs, game names, start and stop times and retained counts |
+| GET | `/api/sessions/:id` | Session metadata, samples and summary |
+| POST | `/api/sessions/:id/stop` | Stop recording. Send no body or an empty object |
+| GET | `/api/alerts` | Latest 100 threshold crossings or repeated high readings, oldest first |
+| GET | `/api/insights` | Count and per-metric averages over retained history, ignoring nulls |
+
+All clients share one in-memory store. Restarting Express clears it. History and each session retain the latest 3,600 samples each. Only the newest 25 sessions are kept. Recording starts and stops by server receipt order. A session does not launch or stop the Python agent.
+
+Alerts are generated for every reading at or above 90% CPU, 90% RAM, 100 ms ping, 30 ms jitter or 2% packet loss. These are initial thresholds. Insights are descriptive averages, with null when there are no valid values.
+
+## Snapshot format
+
+```json
+{
+  "timestamp": "2026-12-25T14:32:01Z",
+  "cpu_usage": 34.5,
+  "ram_usage": 61.2,
+  "ping": 24.3,
+  "packet_loss": 0,
+  "jitter": 3.2,
+  "download_mbps": 12.4,
+  "upload_mbps": 2.1
+}
+```
+
+All keys are required. Use an ISO timestamp with timezone. CPU, RAM and loss are percentages from 0 to 100. Latency and jitter use milliseconds. Rates use decimal Mbps. Network measurements may be null when unavailable. A pending ping or timeout produces a null ping. Loss and jitter use the rolling probe window.
+
+## WebSockets
+
+Connect to `/ws` for the latest fresh snapshot followed by one JSON message per accepted sample, normally once per second. No new messages arrive while the agent is offline. Consumers should mark readings stale after five seconds of silence. Reconnecting replays only the latest fresh reading.
+
+To inspect the stream in the browser console on the Vite page, run
+
+```js
+const { subscribeMetrics } = await import('/src/subscribeMetrics.js')
+const unsubscribe = subscribeMetrics(console.log, console.info)
+```
+
+Call `unsubscribe()` to stop. The helper retries closed connections with delays up to 16 seconds. The React starter screen does not yet display metrics.
+
+## Errors and access
+
+Send JSON bodies with `Content-Type: application/json`. Errors include an `error` string. Invalid input returns 400, blocked HTTP origins 403, missing resources 404, conflicting session states 409, bodies over 16 KiB 413 and unsupported body types 415.
+
+This API is for local development and has no login. Browser origins on localhost or 127.0.0.1 at ports 5173 and 3000 are allowed. Set `FRONTEND_ORIGIN` in `backend/.env` to permit an additional exact browser origin. Requests without Origin are accepted for local tools. Request logs include method, path, status and elapsed time.
