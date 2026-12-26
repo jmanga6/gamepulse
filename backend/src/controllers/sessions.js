@@ -22,6 +22,8 @@ export function registerSessions(router, store) {
     res.json({ ...req.session, summary: summarize(req.session.samples) })
   })
   router.post('/sessions/:id/stop', (req, res) => {
+    if (req.body !== undefined && !z.strictObject({}).safeParse(req.body).success)
+      return res.status(400).json({ error: 'No stop parameters expected' })
     if (req.session.stopped_at) return res.status(409).json({ error: 'Session already stopped' })
     store.stop(req.session)
     res.json(overview(req.session))

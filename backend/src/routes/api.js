@@ -8,8 +8,8 @@ export function apiRouter(store) {
   router.get('/health', (_req, res) => res.json({ status: 'ok' }))
   router.post('/metrics', ingest(store))
   router.get('/metrics/current', (_req, res) => {
-    const current = store.history.at(-1)
-    if (!current) return res.status(503).json({ error: 'Waiting for agent' })
+    const current = store.current()
+    if (!current) return res.status(503).json({ error: 'No agent data received in the last five seconds' })
     res.json(current)
   })
   router.get('/metrics/history', (req, res) => {

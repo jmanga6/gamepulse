@@ -15,10 +15,15 @@ export function createStore() {
   const history = []
   const sessions = []
   const alerts = []
+  let receivedAt
   let active
   return {
     history, sessions, alerts,
+    current() {
+      return Date.now() - receivedAt <= 5000 ? history.at(-1) : undefined
+    },
     record(sample) {
+      receivedAt = Date.now()
       history.push(sample)
       if (history.length > 3600) history.shift()
       if (active) {
