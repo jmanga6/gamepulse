@@ -66,6 +66,18 @@ UV_PYTHON_INSTALL_DIR="$PWD/.python" .tools/bin/uv venv --python 3.13 --seed .ve
 
 The agent environment includes `psutil` for system and network counters. macOS provides `/sbin/ping` for latency checks.
 
+## Combined monitoring on macOS
+
+From the repository root, run all monitors in one terminal.
+
+```sh
+agent/.venv/bin/python agent/main.py
+```
+
+Press Ctrl+C to stop. Use `--once` for one snapshot, `--host 127.0.0.1` to change the ping target from 1.1.1.1, or `--interface en0` to pin the network interface. By default the combined monitor follows the IPv4 default route and collects a new bandwidth baseline after an interface change.
+
+CPU, RAM and traffic update roughly once per second. A pending ping leaves the rolling loss and jitter statistics unchanged until the probe finishes. Jitter needs two consecutive replies, so a single snapshot shows N/A. The Python monitor runs independently of the web servers.
+
 ## CPU and RAM monitoring
 
 From the repository root, run the monitor in a terminal.
