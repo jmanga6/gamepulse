@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from bandwidth_monitor import bandwidth_rates, default_interface, read_counters
 from ping_monitor import network_stats, sample_ping
+from publisher import Publisher
 from system_monitor import sample_system
 
 
@@ -17,7 +18,7 @@ def bandwidth_updates(interface):
             current = read_counters(name)
         except (OSError, RuntimeError) as error:
             previous = None
-            yield f"Bandwidth unavailable ({error})"
+            yield None, f"Bandwidth unavailable ({error})"
             continue
 
         rates = None
@@ -25,13 +26,14 @@ def bandwidth_updates(interface):
             rates = bandwidth_rates(previous[1], current)
         previous = name, current
         if rates is None:
-            yield f"{name} collecting baseline"
+            yield rates, f"{name} collecting baseline"
         else:
             down, up = rates
-            yield f"{name} Download {down:.3f} Mbps  Upload {up:.3f} Mbps"
+            yield rates, f"{name} Download {down:.3f} Mbps  Upload {up:.3f} Mbps"
 
 
 def ping_update(probe, samples, ready):
+    latency = None
     if not ready:
         latency_text = "pending"
     else:
@@ -46,21 +48,33 @@ def ping_update(probe, samples, ready):
     loss, jitter = network_stats(samples)
     loss_text = "N/A" if loss is None else f"{loss:.1f}% ({samples.count(None)}/{len(samples)})"
     jitter_text = "N/A" if jitter is None else f"{jitter:.3f} ms"
-    return f"Ping {latency_text}  Loss {loss_text}  Jitter {jitter_text}"
+    return latency, loss, jitter, f"Ping {latency_text}  Loss {loss_text}  Jitter {jitter_text}"
 
 
-def monitor(host, interface=None, once=False):
+def monitor(host, interface=None, once=False, api_url=None):
     bandwidth = bandwidth_updates(interface)
     next(bandwidth)  # Establish the counter baseline before the first CPU interval.
     samples = deque(maxlen=60)
-    with ThreadPoolExecutor(max_workers=1) as worker:
+    publisher = Publisher(api_url) if api_url else None
+    delivery = None
+    with ThreadPoolExecutor(max_workers=2) as worker:
         probe = worker.submit(sample_ping, host)
         while True:
             system = sample_system()
-            rates = next(bandwidth)
+            speeds, rates = next(bandwidth)
             # Keep a slow probe in flight without counting it twice or queuing more.
             ready = once or probe.done()
-            ping = ping_update(probe, samples, ready)
+            latency, loss, jitter, ping = ping_update(probe, samples, ready)
+            if publisher and (delivery is None or delivery.done()):
+                down, up = speeds or (None, None)
+                snapshot = {
+                    "timestamp": system["timestamp"],
+                    "cpu_usage": system["cpu_percent"],
+                    "ram_usage": system["ram_percent"],
+                    "ping": latency, "packet_loss": loss, "jitter": jitter,
+                    "download_mbps": down, "upload_mbps": up,
+                }
+                delivery = worker.submit(publisher.send, snapshot)
             print(
                 f"{system['timestamp']}  CPU {system['cpu_percent']:.1f}%  "
                 f"RAM {system['ram_percent']:.1f}% "
@@ -70,7 +84,7 @@ def monitor(host, interface=None, once=False):
                 flush=True,
             )
             if once:
-                return
+                return 1 if delivery and not delivery.result() else 0
             if ready:
                 probe = worker.submit(sample_ping, host)
 
@@ -80,12 +94,13 @@ def main():
     parser.add_argument("--host", default="1.1.1.1", help="Ping target (default: 1.1.1.1)")
     parser.add_argument("--interface", help="Monitor a specific interface, e.g. en0")
     parser.add_argument("--once", action="store_true", help="Print one snapshot and exit")
+    parser.add_argument("--api-url", help="Publish to an API base URL, e.g. http://127.0.0.1:3000")
     args = parser.parse_args()
-    monitor(args.host, args.interface, args.once)
+    return monitor(args.host, args.interface, args.once, args.api_url)
 
 
 if __name__ == "__main__":
     try:
-        main()
+        raise SystemExit(main())
     except KeyboardInterrupt:
         pass
