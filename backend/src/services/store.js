@@ -32,6 +32,7 @@ export function createStore() {
           if (alerts.length > 100) alerts.shift()
         }
       }
+      this.onSample?.(sample)
     },
     start(game) {
       if (active) return null
