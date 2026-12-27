@@ -47,6 +47,8 @@ test('sessions retain only their own samples and stop collecting', async t => {
   const detail = await get('/sessions/' + id)
   assert.deepEqual(detail.samples, [{ ...sample, gateway_ping: null }])
   assert.equal(detail.summary.averages.jitter, null)
+  assert.equal(detail.analysis.readings, 1)
+  assert.equal((await get('/analysis')).readings, 2)
   assert.equal((await get('/metrics/history?limit=1'))[0].ping, 20)
   assert.equal((await get('/insights')).averages.ping, 70)
   assert.equal((await get('/alerts'))[0].metric, 'ping')

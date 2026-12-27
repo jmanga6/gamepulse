@@ -21,6 +21,7 @@ export function apiRouter(store) {
       return res.status(400).json({ error: 'Expected a timestamp with timezone' })
     res.json(await store.history(Number(limit), before))
   })
+  router.get('/analysis', async (_req, res) => res.json(await store.analysis()))
   registerSessions(router, store)
   router.get('/alerts', async (_req, res) => res.json(await store.alerts()))
   router.get('/insights', async (_req, res) => res.json(await store.insights()))

@@ -1,3 +1,5 @@
+import { analyze } from './analysis.js'
+
 const fields = ['cpu_usage', 'ram_usage', 'ping', 'jitter', 'packet_loss', 'download_mbps', 'upload_mbps', 'gateway_ping']
 const columns = 'measured_at AS timestamp, ' + fields.join(', ')
 const averages = fields.map(key => 'avg(' + key + ') AS ' + key).join(', ')
@@ -56,8 +58,13 @@ export function createStore(db) {
       return rows(`SELECT session_id, measured_at AS timestamp, metric, value, threshold, severity, description
         FROM (SELECT * FROM gamepulse.alerts ORDER BY id DESC LIMIT 100) a ORDER BY id`)
     },
-    insights() {
-      return summary(db)
+    async insights() {
+      const stats = await summary(db)
+      return { ...stats, analysis: await this.analysis() }
+    },
+    async analysis() {
+      const recent = await rows(`SELECT ${columns} FROM gamepulse.metrics ORDER BY id DESC LIMIT 300`)
+      return analyze(recent.reverse())
     },
     sessions() {
       return rows(overview + ' ORDER BY started_at DESC')
@@ -74,6 +81,7 @@ export function createStore(db) {
         if (!session) return null
         session.samples = (await tx.query(`SELECT ${columns} FROM gamepulse.metrics
           WHERE session_id=$1 ORDER BY id`, [id])).rows
+        session.analysis = analyze(session.samples)
         session.summary = await summary(tx, 'WHERE session_id=$1', [id])
         return session
       })
