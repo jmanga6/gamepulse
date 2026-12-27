@@ -24,3 +24,10 @@ __pycache__/
 # macOS desktop builds
 /desktop/build/
 /desktop/release/
+
+# Local verification
+.coverage*
+.pytest_cache/
+coverage/
+soak-results.json
+soak-results.tmp

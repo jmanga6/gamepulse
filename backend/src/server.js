@@ -10,9 +10,10 @@ const store = createStore(db)
 await store.prune(days)
 const cleanup = setInterval(() => store.prune(days).catch(err => console.error('Retention failed', err.code)), 86400000)
 const server = createApiServer(store)
-server.listen(port, '127.0.0.1', error => {
+const host = process.env.HOST ?? '127.0.0.1'
+server.listen(port, host, error => {
   if (error) throw error
-  console.log(`GamePulse API listening at http://127.0.0.1:${port}`)
+  console.log(`GamePulse API listening at http://${host}:${port}`)
 })
 
 async function shutdown() {

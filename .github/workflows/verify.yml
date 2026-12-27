@@ -1,0 +1,70 @@
+name: GamePulse verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r agent/requirements-dev.txt
+      - run: python -m pytest -q
+        working-directory: agent
+      - run: npm ci --prefix backend
+      - run: npm test --prefix backend
+      - run: npm --prefix backend run benchmark
+      - run: npm ci --prefix frontend
+      - run: npm --prefix frontend run lint
+      - run: npm --prefix frontend test
+      - run: npm --prefix frontend run build
+      - run: npm --prefix desktop test
+      - run: docker compose up --build --wait --wait-timeout 90
+      - run: curl --fail http://127.0.0.1:3001/api/health
+      - if: always()
+        run: docker compose down
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamepulse-web
+          path: frontend/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  macos:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m venv agent/.venv
+      - run: agent/.venv/bin/python -m pip install -r agent/requirements.txt -r desktop/requirements-build.txt
+      - run: npm ci --prefix frontend
+      - run: npm ci --prefix desktop --ignore-scripts
+      - run: npm --prefix desktop run package
+      - run: ditto -c -k --keepParent desktop/release/GamePulse-darwin-arm64/GamePulse.app GamePulse-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamepulse-apple-silicon
+          path: GamePulse-macOS.zip
+          if-no-files-found: error
+          retention-days: 7

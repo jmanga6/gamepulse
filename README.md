@@ -2,6 +2,8 @@
 
 Gaming performance and network analytics.
 
+See [Testing and DevOps](TESTING.md) for coverage, benchmarks, Docker and automated builds.
+
 ## Desktop app
 
 Open GamePulse from Applications for automatic monitoring, menu-bar access and desktop notifications. See the [macOS guide](desktop/README.md) for build steps, storage and controls.

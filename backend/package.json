@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "start": "node --env-file-if-exists=.env src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "benchmark": "node benchmark.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

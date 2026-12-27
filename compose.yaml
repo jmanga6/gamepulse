@@ -1,0 +1,10 @@
+services:
+  api:
+    build: ./backend
+    ports:
+      - "127.0.0.1:${GAMEPULSE_PORT:-3001}:3000"
+    volumes:
+      - metrics:/srv/gamepulse/.data
+    init: true
+volumes:
+  metrics:

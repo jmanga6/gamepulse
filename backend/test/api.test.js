@@ -97,3 +97,18 @@ test('agent expiration preserves stored readings', async t => {
   assert.equal(store.current(), undefined)
   assert.equal((await store.history(60)).length, 1)
 })
+
+test('concurrent starts yield one winner and both subscribers see committed samples', {timeout:20000}, async t => {
+  const {post,get,url} = await setup(t)
+  const starts = await Promise.all(['A','B'].map(game => post('/sessions',{game})))
+  assert.deepEqual(starts.map(r => r.status).sort(), [201,409])
+  const [session] = await get('/sessions')
+  const clients = [new WebSocket(url), new WebSocket(url)]
+  t.after(() => clients.forEach(client => client.terminate()))
+  await Promise.all(clients.map(client => once(client,'open')))
+  const received = clients.map(client => once(client,'message'))
+  assert.equal((await post('/metrics',{...sample,ping:-1})).status,400)
+  assert.equal((await post('/metrics',sample)).status,201)
+  for (const [message] of await Promise.all(received)) assert.deepEqual(JSON.parse(message),sample)
+  assert.equal((await get('/sessions/'+session.id)).count,1)
+})
