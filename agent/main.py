@@ -1,6 +1,8 @@
 """Run all GamePulse monitors together on macOS."""
 
 import argparse
+from ipaddress import IPv4Address
+import subprocess
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
@@ -8,6 +10,24 @@ from bandwidth_monitor import bandwidth_rates, default_interface, read_counters
 from ping_monitor import network_stats, sample_ping
 from publisher import Publisher
 from system_monitor import sample_system
+
+
+def gateway_latency():
+    """Probe only the local IPv4 default gateway, independently of internet ping."""
+    try:
+        route = subprocess.run(
+            ["/sbin/route", "-n", "get", "default"], capture_output=True,
+            text=True, timeout=1, check=True,
+        )
+        for line in route.stdout.splitlines():
+            key, _, value = line.partition(":")
+            if key.strip() == "gateway":
+                gateway = IPv4Address(value.strip())
+                if gateway.is_private and not gateway.is_loopback and not gateway.is_unspecified:
+                    return sample_ping(str(gateway))
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        pass
+    return None
 
 
 def bandwidth_updates(interface):
@@ -57,20 +77,28 @@ def monitor(host, interface=None, once=False, api_url=None):
     samples = deque(maxlen=60)
     publisher = Publisher(api_url) if api_url else None
     delivery = None
-    with ThreadPoolExecutor(max_workers=2) as worker:
+    with ThreadPoolExecutor(max_workers=3) as worker:
         probe = worker.submit(sample_ping, host)
+        gateway_probe = worker.submit(gateway_latency)
         while True:
             system = sample_system()
             speeds, rates = next(bandwidth)
             # Keep a slow probe in flight without counting it twice or queuing more.
             ready = once or probe.done()
             latency, loss, jitter, ping = ping_update(probe, samples, ready)
+            gateway = None
+            if once or gateway_probe.done():
+                gateway = gateway_probe.result()
+                if not once:
+                    gateway_probe = worker.submit(gateway_latency)
+            gateway_text = "N/A" if gateway is None else f"{gateway:.3f} ms"
             if publisher and (delivery is None or delivery.done()):
                 down, up = speeds or (None, None)
                 snapshot = {
                     "timestamp": system["timestamp"],
                     "cpu_usage": system["cpu_percent"],
                     "ram_usage": system["ram_percent"],
+                    "gateway_ping": gateway,
                     "ping": latency, "packet_loss": loss, "jitter": jitter,
                     "download_mbps": down, "upload_mbps": up,
                 }
@@ -80,7 +108,7 @@ def monitor(host, interface=None, once=False, api_url=None):
                 f"RAM {system['ram_percent']:.1f}% "
                 f"({system['ram_used_bytes'] / 2**30:.2f}/{system['ram_total_bytes'] / 2**30:.2f} GiB)\n"
                 f"  {host}  {ping}\n"
-                f"  {rates}",
+                f"  Gateway {gateway_text}  {rates}",
                 flush=True,
             )
             if once:

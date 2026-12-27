@@ -7,6 +7,7 @@ const schema = z.strictObject({
   cpu_usage: percent,
   ram_usage: percent,
   ping: measurement,
+  gateway_ping: measurement.optional(),
   jitter: measurement,
   packet_loss: percent.nullable(),
   download_mbps: measurement,

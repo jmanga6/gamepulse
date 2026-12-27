@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS gamepulse.metrics (
   download_mbps double precision CHECK (download_mbps >= 0),
   upload_mbps double precision CHECK (upload_mbps >= 0)
 );
+ALTER TABLE gamepulse.metrics ADD COLUMN IF NOT EXISTS gateway_ping double precision CHECK (gateway_ping >= 0);
 CREATE INDEX IF NOT EXISTS session_metrics ON gamepulse.metrics (session_id, id);
 CREATE INDEX IF NOT EXISTS metric_history ON gamepulse.metrics (measured_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS metric_age ON gamepulse.metrics (received_at);

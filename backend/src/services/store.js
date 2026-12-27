@@ -1,4 +1,4 @@
-const fields = ['cpu_usage', 'ram_usage', 'ping', 'jitter', 'packet_loss', 'download_mbps', 'upload_mbps']
+const fields = ['cpu_usage', 'ram_usage', 'ping', 'jitter', 'packet_loss', 'download_mbps', 'upload_mbps', 'gateway_ping']
 const columns = 'measured_at AS timestamp, ' + fields.join(', ')
 const averages = fields.map(key => 'avg(' + key + ') AS ' + key).join(', ')
 const overview = `SELECT s.id, s.game, s.started_at, s.stopped_at, s.average_ping, s.stability_score::float8 AS stability_score,
@@ -30,7 +30,7 @@ export function createStore(db) {
         WITH added AS (
           INSERT INTO gamepulse.metrics(session_id, measured_at, ${fields.join(', ')})
           VALUES ((SELECT id FROM gamepulse.sessions WHERE stopped_at IS NULL),
-                  $1,$2,$3,$4,$5,$6,$7,$8)
+                  $1,$2,$3,$4,$5,$6,$7,$8,$9)
           RETURNING *
         )
         INSERT INTO gamepulse.alerts(session_id, metric_id, measured_at, metric, value, threshold, severity, description)
@@ -41,7 +41,7 @@ export function createStore(db) {
           ('cpu_usage', cpu_usage, 90, 98), ('ram_usage', ram_usage, 90, 98),
           ('ping', ping, 100, 200), ('jitter', jitter, 30, 60), ('packet_loss', packet_loss, 2, 5)
         ) t(metric, value, threshold, critical)
-        WHERE value >= threshold`, [sample.timestamp, ...fields.map(key => sample[key])]))
+        WHERE value >= threshold`, [sample.timestamp, ...fields.map(key => sample[key] ?? null)]))
       latest = sample
       receivedAt = Date.now()
       this.onSample?.(sample)
