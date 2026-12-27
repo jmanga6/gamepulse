@@ -83,7 +83,7 @@ export function createStore(db) {
         const { count, averages } = await summary(tx, 'WHERE session_id=$1', [id])
         const result = await tx.query(`UPDATE gamepulse.sessions SET stopped_at=clock_timestamp(),
           average_ping=$2, stability_score=$3
-          WHERE id=$1 AND stopped_at IS NULL RETURNING *`,
+          WHERE id=$1 AND stopped_at IS NULL RETURNING id, game, started_at, stopped_at, average_ping, stability_score::float8 AS stability_score`,
           [id, averages.ping, averages.packet_loss == null ? null : 100 - averages.packet_loss])
         if (result.rows.length) return { ...result.rows[0], count }
         const found = await tx.query('SELECT id FROM gamepulse.sessions WHERE id=$1', [id])

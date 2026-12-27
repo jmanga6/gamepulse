@@ -44,15 +44,15 @@ Paths below include the API prefix. Responses are JSON. Successful reads and sto
 | GET | `/api/health` | Server readiness, independent of the agent |
 | POST | `/api/metrics` | Validate, retain and broadcast one snapshot |
 | GET | `/api/metrics/current` | Latest snapshot, or 503 if none arrived in the last five seconds |
-| GET | `/api/metrics/history?limit=60` | Last 1–3,600 samples, oldest first. Defaults to 60 |
+| GET | `/api/metrics/history?limit=60` | Last 1–3,600 samples, oldest first. Defaults to 60. Optional `before` accepts an exclusive ISO timestamp with timezone |
 | POST | `/api/sessions` | Start one session. Optional JSON field `game` accepts 1–100 trimmed characters and defaults to Untitled |
 | GET | `/api/sessions` | Newest first, with IDs, game names, start and stop times and retained counts |
 | GET | `/api/sessions/:id` | Session metadata, samples and summary |
 | POST | `/api/sessions/:id/stop` | Stop recording. Send no body or an empty object |
-| GET | `/api/alerts` | Latest 100 threshold crossings or repeated high readings, oldest first |
+| GET | `/api/alerts` | Latest 100 high readings, oldest first, with session ID, severity and description |
 | GET | `/api/insights` | Count and per-metric averages over retained history, ignoring nulls |
 
-All clients share one in-memory store. Restarting Express clears it. History and each session retain the latest 3,600 samples each. Only the newest 25 sessions are kept. Recording starts and stops by server receipt order. A session does not launch or stop the Python agent.
+All clients share one persistent [PostgreSQL database](db/README.md). The history limit applies per response. Session details include all retained measurements, including sessions longer than an hour. Stopped sessions include average_ping and stability_score. Recording starts and stops by server receipt order. A session does not launch or stop the Python agent.
 
 Alerts are generated for every reading at or above 90% CPU, 90% RAM, 100 ms ping, 30 ms jitter or 2% packet loss. These are initial thresholds. Insights are descriptive averages, with null when there are no valid values.
 

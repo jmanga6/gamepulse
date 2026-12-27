@@ -12,7 +12,7 @@ With Express running, publish real measurements from the repository root.
 agent/.venv/bin/python agent/main.py --api-url http://127.0.0.1:3000
 ```
 
-Open [current metrics](http://127.0.0.1:3000/api/metrics/current) to verify ingestion. Data lives in memory until the backend restarts.
+Open [current metrics](http://127.0.0.1:3000/api/metrics/current) to verify ingestion. Sessions, alerts and history persist in local PostgreSQL by default. See the [database guide](backend/db/README.md) for retention and Supabase configuration.
 
 Run the backend integration suite with `npm --prefix backend test` and the Python suite with `agent/.venv/bin/python -m unittest discover -s agent`.
 
@@ -40,7 +40,7 @@ npm ci
 npm run dev
 ```
 
-Open [the health endpoint](http://127.0.0.1:3000/api/health) to check that the API returns `{"status":"ok"}`. This checks the server only. No database is required.
+Open [the health endpoint](http://127.0.0.1:3000/api/health) to check that the API returns `{"status":"ok"}`. This checks the server only. Embedded PostgreSQL starts automatically.
 
 Use `npm start` inside `backend/` to run without automatic restarts.
 
