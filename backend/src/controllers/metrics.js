@@ -13,9 +13,9 @@ const schema = z.strictObject({
   upload_mbps: measurement,
 })
 
-export const ingest = store => (req, res) => {
+export const ingest = store => async (req, res) => {
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'Invalid metrics', fields: parsed.error.issues.map(i => i.path.join('.')) })
-  store.record(parsed.data)
+  await store.record(parsed.data)
   res.status(201).json(parsed.data)
 }

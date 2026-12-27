@@ -3,11 +3,10 @@ import { createServer } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 import { createApp } from './app.js'
 
-export function createApiServer() {
-  const app = createApp()
+export function createApiServer(store) {
+  const app = createApp(store)
   const server = createServer(app)
   const sockets = new WebSocketServer({ server, path: '/ws', maxPayload: 1024, verifyClient: ({ origin }) => allowOrigin(origin) })
-  const store = app.locals.store
   sockets.on('connection', client => {
     client.on('error', () => client.terminate())
     const latest = store.current()

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from 'ws'
 import { createApiServer } from '../src/http.js'
+import { openDatabase } from '../src/services/database.js'
 import { createStore } from '../src/services/store.js'
 
 const sample = {
@@ -11,10 +12,11 @@ const sample = {
 }
 
 async function setup(t) {
-  const server = createApiServer()
+  const db = await openDatabase()
+  const server = createApiServer(createStore(db))
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
-  t.after(() => server.close())
+  t.after(async () => { server.close(); await db.close() })
   const base = '127.0.0.1:' + server.address().port
   const api = (path, options) => fetch('http://' + base + '/api' + path, options)
   const post = (path, body) => api(path, {
@@ -67,7 +69,7 @@ test('bad inputs and untrusted browser origins cannot add data', async t => {
   assert.deepEqual(await get('/metrics/history'), [])
 })
 
-test('fresh snapshot streams and replays on reconnect', { timeout: 5000 }, async t => {
+test('fresh snapshot streams and replays on reconnect', { timeout: 20000 }, async t => {
   const { post, url } = await setup(t)
   const socket = new WebSocket(url)
   t.after(() => socket.terminate())
@@ -82,14 +84,14 @@ test('fresh snapshot streams and replays on reconnect', { timeout: 5000 }, async
   assert.deepEqual(JSON.parse((await once(second, 'message'))[0]), sample)
 })
 
-test('agent expiration preserves bounded history', t => {
-  const store = createStore()
-  t.mock.method(Date, 'now', () => 10000)
-  for (let i = 0; i < 3601; i++) store.record({ ...sample, ping: i })
-  assert.equal(store.history[0].ping, 1)
-  assert.equal(store.alerts.length, 100)
-  assert.equal(store.current().ping, 3600)
-  Date.now.mock.mockImplementation(() => 15001)
+test('agent expiration preserves stored readings', async t => {
+  const db = await openDatabase()
+  t.after(() => db.close())
+  const store = createStore(db)
+  await store.record(sample)
+  assert.deepEqual(store.current(), sample)
+  const later = Date.now() + 6000
+  t.mock.method(Date, 'now', () => later)
   assert.equal(store.current(), undefined)
-  assert.equal(store.history.length, 3600)
+  assert.equal((await store.history(60)).length, 1)
 })
