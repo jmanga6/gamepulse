@@ -2,6 +2,10 @@
 
 Gaming performance and network analytics.
 
+## Desktop app
+
+Open GamePulse from Applications for automatic monitoring, menu-bar access and desktop notifications. See the [macOS guide](desktop/README.md) for build steps, storage and controls.
+
 ## Live API
 
 The [API guide](backend/API.md) covers startup, REST endpoints, WebSocket subscriptions, storage limits and examples. For a fresh clone, complete the frontend, backend and Python setup below first.

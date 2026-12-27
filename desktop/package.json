@@ -1,0 +1,17 @@
+{
+  "name": "gamepulse-desktop",
+  "productName": "GamePulse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "package": "node build.js",
+    "test": "node --test notifications.test.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "electron": "^45.8.2"
+  }
+}
