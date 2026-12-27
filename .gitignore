@@ -17,3 +17,6 @@ __pycache__/
 *.py[cod]
 /agent/.tools/
 /agent/.python/
+
+# Local PostgreSQL files
+/backend/.data/
