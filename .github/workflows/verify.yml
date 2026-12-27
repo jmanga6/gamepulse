@@ -56,7 +56,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: python -m venv agent/.venv
+      # Use the same standalone Python distribution as the local macOS build.
+      # Framework-based builds can add symlinks that fail strict codesign checks.
+      - run: python -m pip install uv==0.14.0
+      - run: uv venv --managed-python --python 3.13 --seed agent/.venv
       - run: agent/.venv/bin/python -m pip install -r agent/requirements.txt -r desktop/requirements-build.txt
       - run: npm ci --prefix frontend
       - run: npm ci --prefix desktop --ignore-scripts
