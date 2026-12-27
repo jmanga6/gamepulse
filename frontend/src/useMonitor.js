@@ -32,17 +32,20 @@ export function useMonitor() {
   const [now, setNow] = useState(Date.now)
   const [updated, setUpdated] = useState(0)
   const [sessions, setSessions] = useState([])
+  const [analysis, setAnalysis] = useState(null)
   const [alerts, setAlerts] = useState([])
   const [error, setError] = useState('')
   useEffect(() => {
     let stopped = false
     async function refresh() {
       try {
-        const [list, warnings] = await Promise.all([
+        const [list, warnings, insights] = await Promise.all([
           api('sessions'),
           api('alerts'),
+          api('analysis'),
         ])
         if (!stopped) {
+          setAnalysis(insights)
           setSessions(list)
           setAlerts(warnings.reverse())
           setError('')
@@ -88,6 +91,7 @@ export function useMonitor() {
     sessions,
     setSessions,
     alerts,
+    analysis,
     error,
   }
 }

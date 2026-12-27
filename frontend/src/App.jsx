@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Activity,
+  BrainCircuit,
   LayoutDashboard,
   Gamepad2,
   Bell,
@@ -8,6 +9,7 @@ import {
   Radio,
   Monitor,
 } from 'lucide-react'
+import Insights from './Insights'
 import { useMonitor } from './useMonitor'
 import { Cards, Charts } from './Charts'
 import { Sessions, Alerts, Settings, Recording } from './Pages'
@@ -15,6 +17,7 @@ import { Sessions, Alerts, Settings, Recording } from './Pages'
 const pages = {
   dashboard: ['Dashboard', LayoutDashboard],
   sessions: ['Sessions', Gamepad2],
+  insights: ['Insights', BrainCircuit],
   alerts: ['Alerts', Bell],
   settings: ['Settings', Settings2],
 }
@@ -43,8 +46,17 @@ export default function App() {
     setPrefs(next)
     localStorage.setItem('gamepulse.preferences', JSON.stringify(next))
   }
-  const { data, current, status, now, sessions, setSessions, alerts, error } =
-    useMonitor()
+  const {
+    data,
+    current,
+    status,
+    now,
+    sessions,
+    setSessions,
+    alerts,
+    analysis,
+    error,
+  } = useMonitor()
   const items = alerts.filter(
     (a) => prefs.severity === 'all' || a.severity === prefs.severity,
   )
@@ -128,10 +140,14 @@ export default function App() {
                 </div>
               }
             />
+            <Insights analysis={analysis} current={current} compact />
             {prefs.showAlerts && <Alerts compact items={items.slice(0, 4)} />}
           </>
         )}
         {page === 'sessions' && <Sessions sessions={sessions} now={now} />}
+        {page === 'insights' && (
+          <Insights analysis={analysis} current={current} />
+        )}
         {page === 'alerts' && <Alerts items={items} />}
         {page === 'settings' && <Settings prefs={prefs} change={change} />}
       </main>

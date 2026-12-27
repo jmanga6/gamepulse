@@ -10,6 +10,7 @@ import {
   Timer,
 } from 'lucide-react'
 import { api } from './useMonitor'
+import Insights from './Insights'
 import { Cards, Charts } from './Charts'
 import { clock, fmt, names, units } from './metrics'
 
@@ -196,6 +197,7 @@ export function Sessions({ sessions, now }) {
           <>
             <h2>Session averages</h2>
             <Cards data={samples} current={averages} />
+            <Insights analysis={report.analysis} current={averages} saved />
             <Charts data={samples} current={averages} />
           </>
         )}

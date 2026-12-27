@@ -530,3 +530,67 @@ p {
   background: #151521;
   padding-right: 4px;
 }
+
+.analysis-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.analysis-summary div {
+  background: #101019;
+  padding: 16px;
+  border-radius: 12px;
+}
+.analysis-summary span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.analysis-summary strong {
+  font-size: 20px;
+  display: block;
+  margin-top: 10px;
+}
+.insights article,
+.insights details {
+  border-top: 1px solid var(--edge);
+  padding: 18px 0 6px;
+}
+.insights h3 {
+  font-weight: 650;
+  font-size: 16px;
+}
+.insights .row {
+  flex-wrap: wrap;
+}
+.insights article p {
+  margin: 8px 0;
+}
+.insights article > div:last-child {
+  color: #dfd9f9;
+}
+.insights summary {
+  cursor: pointer;
+  color: var(--purple);
+}
+@media (max-width: 760px) {
+  .analysis-summary {
+    grid-template-columns: 1fr;
+  }
+  .analysis-summary div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .analysis-summary strong {
+    font-size: 15px;
+    margin: 0;
+  }
+  nav a {
+    padding: 6px 4px;
+    font-size: 11px;
+  }
+}

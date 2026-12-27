@@ -17,6 +17,7 @@ export const colors = {
   upload_mbps: '#a78bfa',
 }
 export const units = {
+  gateway_ping: 'ms',
   ping: 'ms',
   jitter: 'ms',
   packet_loss: '%',
