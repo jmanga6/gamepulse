@@ -84,7 +84,7 @@ const { subscribeMetrics } = await import('/src/subscribeMetrics.js')
 const unsubscribe = subscribeMetrics(console.log, console.info)
 ```
 
-Call `unsubscribe()` to stop. The helper retries closed connections with delays up to 16 seconds. The React starter screen does not yet display metrics.
+Call `unsubscribe()` to stop. The helper retries closed connections with delays up to 16 seconds. The React dashboard uses this helper to update live metrics and keeps the last recorded charts visible when the agent goes offline.
 
 ## Errors and access
 

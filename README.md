@@ -26,7 +26,12 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Edit `frontend/src/App.jsx` to change the starter screen.
+Open the local URL printed by Vite. Start Express and the Python agent as described in the [live API guide](backend/API.md) to see live readings.
+
+- **Dashboard** shows latency, jitter, loss, CPU, RAM and bandwidth. Use 1m, 5m or 15m to adjust all three charts. The time window ends at the latest reading. Offline mode keeps historical charts visible.
+- **Network health** displays 100 minus rolling packet loss. Warning thresholds are 100 ms ping, 30 ms jitter or 2% loss. Critical thresholds are 200 ms, 60 ms or 5%. The most severe condition determines the label.
+- **Sessions** lists recordings from the local database. Start a session with a game name, then stop and save it to open the report. Long charts show a subset of readings. Summary values use every available reading.
+- **Alerts** lists up to 100 recent threshold events. **Settings** saves chart range and alert preferences in this browser.
 
 From `frontend/`, run `npm run lint` to check the code, `npm run build` to create a production build in `dist/`, and `npm run preview` to serve that build locally.
 

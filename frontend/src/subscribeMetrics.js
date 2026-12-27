@@ -13,7 +13,7 @@ export function subscribeMetrics(onSample, onStatus = () => {}) {
       delay = 1000
       onStatus('connected')
     }
-    socket.onmessage = event => onSample(JSON.parse(event.data))
+    socket.onmessage = (event) => onSample(JSON.parse(event.data))
     socket.onclose = () => {
       if (stopped) return
       onStatus('disconnected')
@@ -22,10 +22,11 @@ export function subscribeMetrics(onSample, onStatus = () => {}) {
     }
   }
 
-  connect()
+  timer = setTimeout(connect, 0)
   return () => {
     stopped = true
     clearTimeout(timer)
+    if (!socket) return
     socket.onmessage = null
     socket.close()
   }
