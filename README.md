@@ -1,6 +1,10 @@
 # GamePulse
 
-Gaming performance and network analytics.
+GamePulse is a desktop app for Apple Silicon Macs that helps gamers investigate lag. It tracks network latency, packet loss, jitter, and bandwidth alongside CPU and memory usage, so you can see what changed when a game started to stutter.
+
+Record a gaming session, then review its charts and performance insights. GamePulse compares readings with your recent baseline and checks for sustained problems, such as high CPU usage while the network stays stable. Each finding includes a troubleshooting step.
+
+A Python agent collects measurements and sends them to a Node.js and Express API. WebSockets stream live updates to a React dashboard packaged with Electron, and PostgreSQL stores session history locally on your Mac.
 
 See [Testing and DevOps](TESTING.md) for coverage, benchmarks, Docker and automated builds.
 
