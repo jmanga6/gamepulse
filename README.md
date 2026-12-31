@@ -6,6 +6,17 @@ Record a gaming session, then review its charts and performance insights. GamePu
 
 A Python agent collects measurements and sends them to a Node.js and Express API. WebSockets stream live updates to a React dashboard packaged with Electron, and PostgreSQL stores session history locally on your Mac.
 
+[Download the v0.1.0 beta for Apple Silicon Macs](https://github.com/jmanga6/gamepulse-downloads/releases/tag/v0.1.0)
+
+![GamePulse dashboard showing latency, bandwidth, CPU, memory and network health](docs/dashboard.png)
+
+<details>
+<summary>View the performance insights screen</summary>
+
+![GamePulse comparing latency spikes with the rolling baseline and suggesting checks](docs/insights.png)
+
+</details>
+
 See [Testing and DevOps](TESTING.md) for coverage, benchmarks, Docker and automated builds.
 
 ## Desktop app
